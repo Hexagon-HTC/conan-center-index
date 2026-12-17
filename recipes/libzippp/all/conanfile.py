@@ -49,6 +49,15 @@ class LibZipppConan(ConanFile):
         if len(versions) == 2:
             self.requires(f"libzip/{versions[1]}")
 
+    def package_id(self):
+        # Static and shared libzip builds are not ABI compatible on Windows
+        # (zip.h declares the API as __declspec(dllimport) unless ZIP_STATIC is
+        # defined), so they must result in different package ids. By default only
+        # the libzip version is encoded, so a libzippp binary built against shared
+        # libzip would be reused by consumers linking static libzip.
+        if "libzip" in self.info.requires.pkg_names:
+            self.info.requires["libzip"].full_package_mode()
+
     def validate(self):
         if self.settings.compiler.get_safe("cppstd"):
             check_min_cppstd(self, self._min_cppstd)
